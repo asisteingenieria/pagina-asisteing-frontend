@@ -58,8 +58,30 @@ export default function AdminBlogEditor() {
   const [loading, setLoading]       = useState(!esNuevo)
   const [saving, setSaving]         = useState(false)
   const [error, setError]           = useState('')
+  const [uploading, setUploading]   = useState(false)
+  const [uploadError, setUploadError] = useState('')
 
   const headers = { Authorization: `Bearer ${token}` }
+
+  const handleImagenFile = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploadError('')
+    setUploading(true)
+    try {
+      const data = new FormData()
+      data.append('imagen', file)
+      const res = await axios.post('/api/admin/upload', data, {
+        headers: { ...headers, 'Content-Type': 'multipart/form-data' },
+      })
+      set('imagen', res.data.url)
+    } catch (err) {
+      setUploadError(err.response?.data?.mensaje || 'Error al subir la imagen')
+    } finally {
+      setUploading(false)
+      e.target.value = ''
+    }
+  }
 
   useEffect(() => {
     if (!esNuevo) {
@@ -227,22 +249,36 @@ export default function AdminBlogEditor() {
 
           {/* Imagen */}
           <div>
-            <label className="block text-sm font-medium text-accent-700 mb-1">URL de imagen de portada</label>
+            <label className="block text-sm font-medium text-accent-700 mb-1">Imagen de portada</label>
+
+            {form.imagen && (
+              <div className="relative mb-2">
+                <img
+                  src={form.imagen}
+                  alt="Preview"
+                  className="h-36 w-full object-cover rounded-lg border border-gray-200"
+                  onError={e => e.target.style.display = 'none'}
+                />
+                <button
+                  type="button"
+                  onClick={() => set('imagen', '')}
+                  className="absolute top-2 right-2 bg-white/90 text-red-600 text-xs font-medium px-2 py-1 rounded-md shadow hover:bg-white"
+                >
+                  Quitar
+                </button>
+              </div>
+            )}
+
             <input
-              type="url"
-              value={form.imagen}
-              onChange={e => set('imagen', e.target.value)}
-              placeholder="https://..."
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={handleImagenFile}
+              disabled={uploading}
               className="input-field"
             />
-            {form.imagen && (
-              <img
-                src={form.imagen}
-                alt="Preview"
-                className="mt-2 h-36 w-full object-cover rounded-lg border border-gray-200"
-                onError={e => e.target.style.display = 'none'}
-              />
-            )}
+            {uploading && <p className="text-accent-500 text-xs mt-1">Subiendo imagen...</p>}
+            {uploadError && <p className="text-red-500 text-xs mt-1">{uploadError}</p>}
+            <p className="text-xs text-accent-400 mt-1">JPG, PNG, WEBP o GIF. Máximo 100MB.</p>
           </div>
         </div>
 
