@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { useAdminAuth } from './AdminAuthContext'
+import BlogBloquesEditor from './BlogBloquesEditor'
+import { bloquesParaApi, htmlABloques, nuevoBloque } from './blogBloques'
 
 const categorias = ['BPO', 'Soporte Técnico', 'Ventas', 'Tendencias', 'Recursos Humanos', 'Noticias']
 
@@ -16,33 +18,11 @@ function slugify(text) {
     .replace(/-+/g, '-')
 }
 
-// Convierte HTML básico a texto plano con saltos de línea para edición
-function htmlToPlain(html) {
-  return html
-    .replace(/<\/p>\s*<p>/gi, '\n\n')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/?(p|div|h[1-6]|li|ul|ol|blockquote)[^>]*>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
-}
-
-// Convierte texto plano a párrafos HTML
-function plainToHtml(text) {
-  return text
-    .split('\n')
-    .map(l => l.trim())
-    .filter(Boolean)
-    .map(l => `<p>${l}</p>`)
-    .join('\n')
-}
-
 const EMPTY = {
   titulo:    '',
   slug:      '',
   categoria: '',
   resumen:   '',
-  contenido: '',
   imagen:    '',
   publicado: false,
 }
@@ -54,6 +34,8 @@ export default function AdminBlogEditor() {
   const esNuevo   = !id
 
   const [form, setForm]             = useState(EMPTY)
+  const [bloques, setBloques]       = useState(() => [nuevoBloque('parrafo')])
+  const [subidas, setSubidas]       = useState(0) // subidas de imágenes en curso dentro de los bloques
   const [slugManual, setSlugManual] = useState(false)
   const [loading, setLoading]       = useState(!esNuevo)
   const [saving, setSaving]         = useState(false)
@@ -93,10 +75,10 @@ export default function AdminBlogEditor() {
             slug:      p.slug        || '',
             categoria: p.categoria   || '',
             resumen:   p.resumen     || '',
-            contenido: htmlToPlain(p.contenido || ''),
             imagen:    p.imagen      || '',
             publicado: Boolean(p.publicado),
           })
+          setBloques(htmlABloques(p.contenido))
           setSlugManual(true)
         })
         .catch(() => navigate('/admin/blog'))
@@ -124,7 +106,9 @@ export default function AdminBlogEditor() {
     setError('')
     if (!form.titulo.trim())    { setError('El título es obligatorio');    return }
     if (!form.slug.trim())      { setError('El slug es obligatorio');      return }
-    if (!form.contenido.trim()) { setError('El contenido es obligatorio'); return }
+    const bloquesFinales = bloquesParaApi(bloques)
+    if (!bloquesFinales.length) { setError('El contenido es obligatorio'); return }
+    if (uploading || subidas)   { setError('Espera a que terminen de subir las imágenes'); return }
 
     setSaving(true)
     try {
@@ -133,7 +117,7 @@ export default function AdminBlogEditor() {
         slug:      form.slug,
         categoria: form.categoria,
         resumen:   form.resumen,
-        contenido: plainToHtml(form.contenido),
+        bloques:   bloquesFinales,
         imagen:    form.imagen,
         publicado: form.publicado ? 1 : 0,
       }
@@ -284,20 +268,18 @@ export default function AdminBlogEditor() {
 
         {/* Contenido */}
         <div className="bg-white rounded-xl shadow-sm p-6">
-          <label className="block text-sm font-medium text-accent-700 mb-1">
+          <h3 className="text-sm font-medium text-accent-700 mb-1">
             Contenido <span className="text-red-500">*</span>
-          </label>
-          <p className="text-xs text-accent-400 mb-3">
-            Escribe cada párrafo en una línea separada. Cada línea se guardará como un párrafo.
+          </h3>
+          <p className="text-xs text-accent-600 mb-3">
+            Arma el artículo por bloques, en el orden en que se leerá. Usa **texto** para negrita
+            y [texto](https://...) para enlaces.
           </p>
-          <textarea
-            value={form.contenido}
-            onChange={e => set('contenido', e.target.value)}
-            rows={18}
-            placeholder="Escribe el contenido del artículo aquí...
-
-Cada bloque de texto separado por una línea en blanco será un párrafo independiente."
-            className="input-field resize-y text-sm leading-relaxed"
+          <BlogBloquesEditor
+            bloques={bloques}
+            setBloques={setBloques}
+            token={token}
+            onSubiendo={n => setSubidas(prev => prev + n)}
           />
         </div>
 
@@ -329,10 +311,10 @@ Cada bloque de texto separado por una línea en blanco será un párrafo indepen
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || uploading || subidas > 0}
               className="flex-1 sm:flex-none px-6 py-2.5 rounded-lg bg-gradient-brand text-white text-sm font-semibold hover:shadow-md transition-all disabled:opacity-60"
             >
-              {saving ? 'Guardando...' : esNuevo ? 'Crear post' : 'Guardar cambios'}
+              {saving ? 'Guardando...' : uploading || subidas > 0 ? 'Subiendo imágenes...' : esNuevo ? 'Crear post' : 'Guardar cambios'}
             </button>
           </div>
         </div>
