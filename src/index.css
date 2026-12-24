@@ -66,6 +66,40 @@
   }
 }
 
+/* Contenido de los artículos del blog.
+   Fuera de @layer: estas clases vienen de la base de datos y Tailwind
+   las eliminaría del build al no encontrarlas en el código. */
+.blog-contenido::after { content: ''; display: block; clear: both; }
+.blog-contenido > * + * { margin-top: 1.25rem; }
+.blog-contenido h2,
+.blog-contenido h3 { clear: both; color: #111827; font-weight: 700; line-height: 1.3; }
+.blog-contenido h2 { font-size: 1.625rem; }
+.blog-contenido h3 { font-size: 1.3rem; }
+.blog-contenido > * + h2 { margin-top: 2.5rem; }
+.blog-contenido > * + h3 { margin-top: 2rem; }
+.blog-contenido p,
+.blog-contenido li { overflow-wrap: anywhere; }
+.blog-contenido ul,
+.blog-contenido ol { padding-left: 1.5rem; }
+.blog-contenido ul { list-style: disc; }
+.blog-contenido ol { list-style: decimal; }
+.blog-contenido li + li { margin-top: 0.5rem; }
+.blog-contenido a { color: #1B4899; text-decoration: underline; }
+.blog-contenido img { width: 100%; height: auto; border-radius: 0.75rem; }
+.blog-contenido figcaption { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.5; text-align: center; color: #4b5563; }
+.blog-contenido .blog-img--completa,
+.blog-contenido .blog-galeria { clear: both; }
+.blog-contenido > .blog-img--completa img { width: auto; max-width: 100%; max-height: 80vh; margin: 0 auto; }
+.blog-galeria { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.blog-contenido .blog-galeria img { aspect-ratio: 4 / 3; object-fit: cover; }
+
+@media (min-width: 768px) {
+  .blog-contenido .blog-img--izquierda,
+  .blog-contenido .blog-img--derecha { width: 45%; margin-bottom: 1rem; }
+  .blog-contenido .blog-img--izquierda { float: left; clear: left; margin-right: 1.75rem; }
+  .blog-contenido .blog-img--derecha { float: right; clear: right; margin-left: 1.75rem; }
+}
+
 /* Scrollbar personalizado */
 ::-webkit-scrollbar {
   width: 6px;

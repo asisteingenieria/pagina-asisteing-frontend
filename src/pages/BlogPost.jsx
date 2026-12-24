@@ -107,7 +107,7 @@ export default function BlogPost() {
           {/* Content */}
           <div className="bg-white rounded-2xl shadow-sm p-8 mb-8">
             <div
-              className="prose prose-lg max-w-none text-accent-700 leading-relaxed"
+              className="blog-contenido text-accent-700 text-lg"
               style={{ lineHeight: 1.8 }}
               dangerouslySetInnerHTML={{ __html: post.contenido }}
             />
